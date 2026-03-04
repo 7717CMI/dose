@@ -1,28 +1,38 @@
 {
   "Global": {
-    "By Type": {
-      "Sub-Normothermic Perfusion (20–34°C)": {},
-      "Warm or Normothermic Perfusion (35–37°C)": {}
+    "By Offering": {
+      "By Inhaler Type": {
+        "Metered Dose Inhalers (MDI)": {},
+        "Dry Powder Inhalers (DPI)": {},
+        "Soft Mist Inhalers (SMI)": {}
+      },
+      "Add On Smart Inhaler Attachments": {}
     },
-    "By Organ Type": {
-      "Liver": {},
-      "Heart": {},
-      "Lung": {},
-      "Kidney": {},
-      "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": {}
+    "By Age Group": {
+      "Pediatric Patients (6–17 years)": {},
+      "Adults (18–55 years)": {},
+      "Geriatric (55+ years)": {}
     },
-    "Application / Use Case": {
-      "Organ Preservation": {},
-      "Viability Assessment": {},
-      "Physiologic Transport": {},
-      "Reconditioning Marginal Organs": {},
-      "Others (Research Use / Protocol development)": {}
+    "By Indication": {
+      "Asthma Patients": {},
+      "COPD (Chronic Obstructive Pulmonary Disease) Patients": {},
+      "Other Respiratory Disorders": {
+        "Bronchiectasis": {},
+        "Cystic Fibrosis": {},
+        "Pulmonary Fibrosis (secondary use)": {}
+      }
     },
-    "By End User": {
-      "Hospitals & Clinics": {},
-      "Specialty Clinic/Centers": {},
-      "Transplant Centers": {},
-      "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": {}
+    "By Distribution Channel": {
+      "Offline": {
+        "Hospital Procurement Channel": {},
+        "Specialty Clinics & Respiratory Centers": {},
+        "Retail Pharmacy Channel": {},
+        "Government Health Programs": {}
+      },
+      "Online": {
+        "E-Pharmacy Platforms": {},
+        "Company's Own Website": {}
+      }
     },
     "By Region": {
       "North America": {

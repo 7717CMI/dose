@@ -13,36 +13,47 @@ const regions = {
   "Middle East & Africa": ["GCC", "South Africa", "Rest of Middle East & Africa"]
 };
 
-// New segment definitions with market share splits (proportions within each segment type)
+// Segment definitions with market share splits (proportions within each segment type)
+// Hierarchical segments: branch nodes are objects, leaf nodes are numbers (market share)
 const segmentTypes = {
-  "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.55,
-    "Warm or Normothermic Perfusion (35–37°C)": 0.45
+  "By Offering": {
+    "By Inhaler Type": {
+      "Metered Dose Inhalers (MDI)": 0.30,
+      "Dry Powder Inhalers (DPI)": 0.25,
+      "Soft Mist Inhalers (SMI)": 0.15
+    },
+    "Add On Smart Inhaler Attachments": 0.30
   },
-  "By Organ Type": {
-    "Liver": 0.35,
-    "Heart": 0.22,
-    "Lung": 0.18,
-    "Kidney": 0.15,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 0.10
+  "By Age Group": {
+    "Pediatric Patients (6–17 years)": 0.25,
+    "Adults (18–55 years)": 0.50,
+    "Geriatric (55+ years)": 0.25
   },
-  "Application / Use Case": {
-    "Organ Preservation": 0.30,
-    "Viability Assessment": 0.25,
-    "Physiologic Transport": 0.20,
-    "Reconditioning Marginal Organs": 0.15,
-    "Others (Research Use / Protocol development)": 0.10
+  "By Indication": {
+    "Asthma Patients": 0.40,
+    "COPD (Chronic Obstructive Pulmonary Disease) Patients": 0.35,
+    "Other Respiratory Disorders": {
+      "Bronchiectasis": 0.10,
+      "Cystic Fibrosis": 0.08,
+      "Pulmonary Fibrosis (secondary use)": 0.07
+    }
   },
-  "By End User": {
-    "Hospitals & Clinics": 0.40,
-    "Specialty Clinic/Centers": 0.25,
-    "Transplant Centers": 0.25,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 0.10
+  "By Distribution Channel": {
+    "Offline": {
+      "Hospital Procurement Channel": 0.25,
+      "Specialty Clinics & Respiratory Centers": 0.20,
+      "Retail Pharmacy Channel": 0.15,
+      "Government Health Programs": 0.10
+    },
+    "Online": {
+      "E-Pharmacy Platforms": 0.18,
+      "Company's Own Website": 0.12
+    }
   }
 };
 
 // Regional base values (USD Million) for 2021 - total market per region
-// Global Normothermic Machine Perfusion market ~$300M in 2021, growing ~12% CAGR
+// Global Smart Inhaler market ~$300M in 2021, growing ~12% CAGR
 const regionBaseValues = {
   "North America": 120,
   "Europe": 90,
@@ -70,35 +81,106 @@ const regionGrowthRates = {
 };
 
 // Segment-specific growth multipliers (relative to regional base CAGR)
+// Only leaf-level segments need multipliers
 const segmentGrowthMultipliers = {
-  "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.95,
-    "Warm or Normothermic Perfusion (35–37°C)": 1.07
+  "By Offering": {
+    "Metered Dose Inhalers (MDI)": 0.92,
+    "Dry Powder Inhalers (DPI)": 1.05,
+    "Soft Mist Inhalers (SMI)": 1.15,
+    "Add On Smart Inhaler Attachments": 1.25
   },
-  "By Organ Type": {
-    "Liver": 1.08,
-    "Heart": 1.05,
-    "Lung": 1.12,
-    "Kidney": 0.95,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 1.20
+  "By Age Group": {
+    "Pediatric Patients (6–17 years)": 1.12,
+    "Adults (18–55 years)": 0.98,
+    "Geriatric (55+ years)": 1.08
   },
-  "Application / Use Case": {
-    "Organ Preservation": 0.92,
-    "Viability Assessment": 1.15,
-    "Physiologic Transport": 1.05,
-    "Reconditioning Marginal Organs": 1.18,
-    "Others (Research Use / Protocol development)": 1.10
+  "By Indication": {
+    "Asthma Patients": 1.05,
+    "COPD (Chronic Obstructive Pulmonary Disease) Patients": 0.95,
+    "Bronchiectasis": 1.18,
+    "Cystic Fibrosis": 1.10,
+    "Pulmonary Fibrosis (secondary use)": 1.22
   },
-  "By End User": {
-    "Hospitals & Clinics": 0.98,
-    "Specialty Clinic/Centers": 1.10,
-    "Transplant Centers": 1.08,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 1.05
+  "By Distribution Channel": {
+    "Hospital Procurement Channel": 0.95,
+    "Specialty Clinics & Respiratory Centers": 1.05,
+    "Retail Pharmacy Channel": 0.90,
+    "Government Health Programs": 1.08,
+    "E-Pharmacy Platforms": 1.30,
+    "Company's Own Website": 1.25
   }
 };
 
-// Volume multiplier: units per USD Million (rough: ~500 units per $1M for perfusion devices)
+// Volume multiplier: units per USD Million (rough: ~500 units per $1M for smart inhalers)
 const volumePerMillionUSD = 480;
+
+// Helper: generate hierarchical segment data with aggregated parent nodes
+// Branch nodes get year data (sum of children) PLUS their child objects
+// This allows selecting "By Inhaler Type" as a segment with aggregated data
+function generateHierarchicalSegmentData(segmentTree, segTypeName, baseValue, growthRate, roundFn) {
+  const result = {};
+  for (const [key, value] of Object.entries(segmentTree)) {
+    if (typeof value === 'number') {
+      // Leaf node: value is market share proportion
+      const segGrowth = growthRate * (segmentGrowthMultipliers[segTypeName][key] || 1.0);
+      const segBase = baseValue * value;
+      result[key] = generateTimeSeries(segBase, segGrowth, roundFn);
+    } else {
+      // Branch node: first generate children recursively
+      const childData = generateHierarchicalSegmentData(value, segTypeName, baseValue, growthRate, roundFn);
+
+      // Then aggregate children's year data into the branch node
+      // The branch node will have year keys (aggregated) AND child object keys
+      const aggregated = {};
+      for (const year of years) {
+        let sum = 0;
+        for (const [childKey, childValue] of Object.entries(childData)) {
+          if (typeof childValue === 'object' && childValue !== null) {
+            // Check if child is a leaf (has year keys directly) or a branch (has nested children)
+            if (childValue[year] !== undefined && typeof childValue[year] === 'number') {
+              sum += childValue[year];
+            }
+          }
+        }
+        aggregated[year] = roundFn(sum);
+      }
+
+      // Merge: aggregated year data + child objects
+      result[key] = { ...aggregated, ...childData };
+    }
+  }
+  return result;
+}
+
+// Helper: build segmentation_analysis structure (hierarchical, for reference)
+function buildSegmentStructure(segmentTree) {
+  const result = {};
+  for (const [key, value] of Object.entries(segmentTree)) {
+    if (typeof value === 'number') {
+      result[key] = {};
+    } else {
+      result[key] = buildSegmentStructure(value);
+    }
+  }
+  return result;
+}
+
+// Helper: build FLAT segmentation_analysis structure (all leaves at same level)
+// This matches the flat data in value.json/volume.json
+function buildFlatSegmentStructure(segmentTree) {
+  const result = {};
+  const extractLeaves = (tree) => {
+    for (const [key, value] of Object.entries(tree)) {
+      if (typeof value === 'number') {
+        result[key] = {};
+      } else {
+        extractLeaves(value);
+      }
+    }
+  };
+  extractLeaves(segmentTree);
+  return result;
+}
 
 // Seeded pseudo-random for reproducibility
 let seed = 42;
@@ -139,22 +221,16 @@ function generateData(isVolume) {
     const regionBase = regionBaseValues[regionName] * multiplier;
     const regionGrowth = regionGrowthRates[regionName];
 
-    // Region-level data
+    // Region-level data (hierarchical segments supported)
     data[regionName] = {};
-    for (const [segType, segments] of Object.entries(segmentTypes)) {
-      data[regionName][segType] = {};
-      for (const [segName, share] of Object.entries(segments)) {
-        const segGrowth = regionGrowth * segmentGrowthMultipliers[segType][segName];
-        const segBase = regionBase * share;
-        data[regionName][segType][segName] = generateTimeSeries(segBase, segGrowth, roundFn);
-      }
+    for (const [segType, segTree] of Object.entries(segmentTypes)) {
+      data[regionName][segType] = generateHierarchicalSegmentData(segTree, segType, regionBase, regionGrowth, roundFn);
     }
 
     // Add "By Country" for each region
     data[regionName]["By Country"] = {};
     for (const country of countries) {
       const cShare = countryShares[regionName][country];
-      // Use a slight variation of region growth per country
       const countryGrowthVariation = 1 + (seededRandom() - 0.5) * 0.06;
       const countryBase = regionBase * cShare;
       const countryGrowth = regionGrowth * countryGrowthVariation;
@@ -169,15 +245,8 @@ function generateData(isVolume) {
       const countryGrowth = regionGrowth * countryGrowthVariation;
 
       data[country] = {};
-      for (const [segType, segments] of Object.entries(segmentTypes)) {
-        data[country][segType] = {};
-        for (const [segName, share] of Object.entries(segments)) {
-          const segGrowth = countryGrowth * segmentGrowthMultipliers[segType][segName];
-          const segBase = countryBase * share;
-          // Add slight country-specific variation to segment share
-          const shareVariation = 1 + (seededRandom() - 0.5) * 0.1;
-          data[country][segType][segName] = generateTimeSeries(segBase * shareVariation, segGrowth, roundFn);
-        }
+      for (const [segType, segTree] of Object.entries(segmentTypes)) {
+        data[country][segType] = generateHierarchicalSegmentData(segTree, segType, countryBase, countryGrowth, roundFn);
       }
     }
   }
@@ -191,13 +260,30 @@ const valueData = generateData(false);
 seed = 7777;
 const volumeData = generateData(true);
 
+// Build segmentation_analysis.json from segment definitions
+const segmentationAnalysis = {
+  "Global": {}
+};
+for (const [segType, segTree] of Object.entries(segmentTypes)) {
+  segmentationAnalysis["Global"][segType] = buildSegmentStructure(segTree);
+}
+// Add geography structure
+segmentationAnalysis["Global"]["By Region"] = {};
+for (const [regionName, countries] of Object.entries(regions)) {
+  segmentationAnalysis["Global"]["By Region"][regionName] = {};
+  for (const country of countries) {
+    segmentationAnalysis["Global"]["By Region"][regionName][country] = {};
+  }
+}
+
 // Write files
 const outDir = path.join(__dirname, 'public', 'data');
 fs.writeFileSync(path.join(outDir, 'value.json'), JSON.stringify(valueData, null, 2));
 fs.writeFileSync(path.join(outDir, 'volume.json'), JSON.stringify(volumeData, null, 2));
+fs.writeFileSync(path.join(outDir, 'segmentation_analysis.json'), JSON.stringify(segmentationAnalysis, null, 2));
 
-console.log('Generated value.json and volume.json successfully');
+console.log('Generated value.json, volume.json, and segmentation_analysis.json successfully');
 console.log('Value geographies:', Object.keys(valueData).length);
 console.log('Volume geographies:', Object.keys(volumeData).length);
 console.log('Segment types:', Object.keys(valueData['North America']));
-console.log('Sample - North America, By Type:', JSON.stringify(valueData['North America']['By Type'], null, 2));
+console.log('Sample - North America, By Offering:', JSON.stringify(valueData['North America']['By Offering'], null, 2));
